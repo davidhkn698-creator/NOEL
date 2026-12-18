@@ -335,6 +335,22 @@ body[data-theme="polaire"] .ornament-blue {
   opacity: 0.72;
 }
 
+/* Décoration des écrans d'intro & fin du mini-jeu uniquement */
+.game-intro-santa {
+  width: min(260px, 66%);
+  height: auto;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.65));
+  animation: santaBob 2.8s ease-in-out infinite;
+}
+
+.game-over-sack {
+  width: min(120px, 34%);
+  height: auto;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.65));
+}
+
 .hud-level {
   background: rgba(246, 201, 108, 0.16);
   border-color: rgba(246, 201, 108, 0.38);
@@ -1664,6 +1680,10 @@ body.cinema-mode .corner-ornaments {
     height: auto;
     min-height: 360px;
     border-radius: 15px;
+  }
+
+  .game-intro-santa {
+    width: 68%;
   }
 
   .game-desc {

@@ -359,12 +359,13 @@
       <div class="game-canvas-wrap">
         <canvas id="game-canvas" aria-label="Jeu La Hotte Magique de Noël"></canvas>
 
-        <!-- Écran d'intro du mini-jeu -->
+        <!-- Écran d'intro du mini-jeu décoré -->
         <div class="game-overlay" id="game-intro">
+          <img src="./assets/santa-sled-real.png" alt="" class="game-intro-santa" aria-hidden="true" />
           <h2 id="game-title" class="script-title">La Hotte Magique !</h2>
           <p class="game-desc">
             Glisse ton <strong>doigt</strong>, la <strong>souris</strong> ou les <strong>flèches ← →</strong>.<br />
-            Attrape <strong>🎁 cadeaux</strong>, <strong>🍬 sucres</strong>, <strong>⭐ étoiles</strong>, <strong>🧲 aimant</strong> &amp; <strong>❤️ bonus (+vie)</strong>.<br />
+            Attrape <strong>🎁 cadeaux</strong>, <strong>🍬 sucres</strong>, <strong>⭐ étoiles</strong>, <strong>🧲 aimant</strong> &amp; <strong>🎅 bonnet (+vie)</strong>.<br />
             Évite les <strong>boules noires ✕</strong> !
           </p>
           <button class="btn-primary btn-glow" id="btn-start-game" type="button">
@@ -374,6 +375,7 @@
 
         <!-- Écran de fin de partie -->
         <div class="game-overlay hidden" id="game-over">
+          <img src="./assets/santa-sack.png" alt="" class="game-over-sack" aria-hidden="true" />
           <h2 class="script-title">Bravo !</h2>
           <p class="game-final-score">Score : <strong id="game-final-val">0</strong> pts • Niveau <strong id="game-final-level">1</strong></p>
           <p class="game-final-best">Meilleur score : <strong id="game-final-best-val">0</strong> pts 🏆</p>

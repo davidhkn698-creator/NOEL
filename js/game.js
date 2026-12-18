@@ -1,16 +1,31 @@
 /* ============================================================
-   Mini-jeu de Noël : « La Hotte Magique ! »
-   - Power-ups (Aimant 6s, Bonus +1 vie), niveaux, combos x5,
-     tremblement d'écran, flash, ultra fluide sur mobile !
+   Mini-jeu de Noël Deluxe : « La Hotte Magique ! »
+   - Décoré avec les vraies images (hotte rouge & cadeaux dorés,
+     guirlandes enneigées, vrai Père Noël tirant son traîneau)
+   - Power-ups (Aimant 6s, Bonnet bonus vie), niveaux, combos x5,
+     tremblement d'écran, squash & stretch, ultra fluide sur mobile !
    ============================================================ */
 
 const BEST_SCORE_KEY = 'noel_magique_game_best';
+
+function loadImage(src) {
+  const img = new Image();
+  img.src = src;
+  return img;
+}
 
 export class ChristmasGiftGame {
   constructor(canvas, callbacks = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.cb = callbacks;
+
+    // Vraies images décoratives détourées (utilisées uniquement dans le jeu)
+    this.imgSack = loadImage('./assets/santa-sack.png');
+    this.imgHat = loadImage('./assets/santa-hat.png');
+    this.imgFrameTop = loadImage('./assets/frame-top.png');
+    this.imgFrameBottom = loadImage('./assets/frame-bottom.png');
+    this.imgSantaWalk = loadImage('./assets/santa-sled-real.png');
 
     this.running = false;
     this.rafId = null;
@@ -579,6 +594,17 @@ export class ChristmasGiftGame {
     ctx.ellipse(w * 0.72, h + 20, w * 0.68, 76, 0, Math.PI, 0, false);
     ctx.fill();
 
+    // VRAI Père Noël tirant son traîneau en promenade sur la neige en fond !
+    if (this.imgSantaWalk.complete && this.imgSantaWalk.naturalWidth > 0) {
+      const walkH = w < 460 ? 58 : 78;
+      const walkW = walkH * (this.imgSantaWalk.naturalWidth / this.imgSantaWalk.naturalHeight);
+      const bob = Math.abs(Math.sin(this.timeElapsed * 5.2)) * 3.5;
+      ctx.save();
+      ctx.globalAlpha = 0.88;
+      ctx.drawImage(this.imgSantaWalk, this.walkerX, h - walkH - 36 - bob, walkW, walkH);
+      ctx.restore();
+    }
+
     // Neige atmosphérique
     ctx.fillStyle = 'rgba(255,255,255,0.82)';
     this.snow.forEach((s) => {
@@ -635,13 +661,10 @@ export class ChristmasGiftGame {
         ctx.closePath();
         ctx.fill();
         ctx.shadowBlur = 0;
-      } else if (it.type === 'hat') {
+      } else if (it.type === 'hat' && this.imgHat.complete && this.imgHat.naturalWidth > 0) {
         ctx.shadowColor = '#ff8fab';
         ctx.shadowBlur = 14;
-        ctx.font = `${Math.round(it.size * 0.85)}px serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('❤️', 0, 2);
+        ctx.drawImage(this.imgHat, -half * 1.15, -half, it.size * 1.15, it.size);
         ctx.shadowBlur = 0;
       } else if (it.type === 'magnet') {
         ctx.shadowColor = '#72efdd';
@@ -683,8 +706,8 @@ export class ChristmasGiftGame {
       ctx.restore();
     });
 
-    // Joueur : traîneau rouge velours du Père Noël avec squash & stretch + halo aimant !
-    const { x, y, w: pw, tilt, bounce } = this.player;
+    // Joueur : VRAIE HOTTE ROUGE & CADEAUX DORÉS avec squash & stretch + halo aimant !
+    const { x, y, w: pw, h: ph, tilt, bounce } = this.player;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(tilt);
@@ -702,31 +725,22 @@ export class ChristmasGiftGame {
     const scaleY = 1 - bounce * 0.10;
     ctx.scale(scaleX, scaleY);
 
-    // Patins dorés
-    ctx.strokeStyle = '#f6c96c';
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-pw * 0.46, 20);
-    ctx.quadraticCurveTo(0, 26, pw * 0.48, 18);
-    ctx.stroke();
-    // Corps rouge velours
-    const sleighGrad = ctx.createLinearGradient(0, -18, 0, 18);
-    sleighGrad.addColorStop(0, '#e63946');
-    sleighGrad.addColorStop(1, '#9b1c26');
-    ctx.fillStyle = sleighGrad;
-    ctx.beginPath();
-    ctx.roundRect(-pw * 0.46, -16, pw * 0.92, 32, 12);
-    ctx.fill();
-    // Bordure fourrure blanche
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.roundRect(-pw * 0.50, -21, pw, 11, 6);
-    ctx.fill();
-    ctx.font = '22px serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🎅', 0, -26);
+    if (this.imgSack.complete && this.imgSack.naturalWidth > 0) {
+      const ratio = this.imgSack.naturalWidth / this.imgSack.naturalHeight;
+      const drawH = ph;
+      const drawW = drawH * ratio;
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 8;
+      ctx.drawImage(this.imgSack, -drawW / 2, -drawH / 2 - 4, drawW, drawH);
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+    } else {
+      ctx.fillStyle = '#d9383a';
+      ctx.beginPath();
+      ctx.roundRect(-pw * 0.45, -24, pw * 0.9, 44, 14);
+      ctx.fill();
+    }
     ctx.restore();
 
     // Particules festives
@@ -757,6 +771,22 @@ export class ChristmasGiftGame {
       ctx.fillText(pop.text, pop.x, pop.y);
     });
     ctx.globalAlpha = 1;
+
+    // Guirlandes enneigées réelles décorant le haut & le bas du jeu !
+    if (this.imgFrameTop.complete && this.imgFrameTop.naturalWidth > 0) {
+      const topH = Math.min(82, w * 0.16);
+      ctx.save();
+      ctx.globalAlpha = 0.90;
+      ctx.drawImage(this.imgFrameTop, -6, -6, w + 12, topH);
+      ctx.restore();
+    }
+    if (this.imgFrameBottom.complete && this.imgFrameBottom.naturalWidth > 0) {
+      const botH = Math.min(72, w * 0.14);
+      ctx.save();
+      ctx.globalAlpha = 0.82;
+      ctx.drawImage(this.imgFrameBottom, -6, h - botH + 10, w + 12, botH);
+      ctx.restore();
+    }
 
     // Flash lumineux subtil (niveau + ou choc)
     if (this.flashAlpha > 0) {
