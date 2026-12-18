@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Noël Magique ✨ — Envoie une surprise 3D de Joyeux Noël</title>
+  <meta name="description" content="Crée gratuitement une surprise de Joyeux Noël en 3D animée avec musique, neige, cadeaux et feux d'artifice. Partage-la par lien avec tes amis !" />
+  <meta name="theme-color" content="#0b1526" />
+
+  <!-- Open Graph pour de beaux aperçus WhatsApp / Réseaux -->
+  <meta property="og:title" content="🎄 Tu as reçu une surprise de Noël en 3D !" />
+  <meta property="og:description" content="Clique pour ouvrir ton cadeau magique, découvrir ton message et envoyer le tien à tes amis." />
+  <meta property="og:type" content="website" />
+
+  <!-- Favicon SVG inline (aucun fichier externe requis) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d1b2e'/%3E%3Cpath d='M32 10 L46 30 H38 L50 46 H14 L26 30 H18 Z' fill='%231d7a4f'/%3E%3Crect x='29' y='46' width='6' height='8' fill='%23784a2a'/%3E%3Ccircle cx='32' cy='10' r='4.5' fill='%23ffd966'/%3E%3Ccircle cx='28' cy='28' r='2.5' fill='%23ff5a5f'/%3E%3Ccircle cx='36' cy='38' r='2.5' fill='%23ffd166'/%3E%3C/svg%3E" />
+
+  <!-- Typographies élégantes (avec fallbacks système gracieux) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- Import map Three.js moderne (100% gratuit via CDN jsDelivr) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body data-theme="tradition" data-mode="intro">
+  <!-- Toile 3D plein écran -->
+  <canvas id="scene-canvas" aria-label="Décor de Noël en 3D animé"></canvas>
+
+  <!-- Léger vignettage cinématographique -->
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Ornements réels suspendus (s'adaptent automatiquement au thème) -->
+  <div class="corner-ornaments" aria-hidden="true">
+    <img src="./assets/ornaments-red.png" alt="" class="ornament-img ornament-red" />
+    <img src="./assets/ornaments-red.png" alt="" class="ornament-img ornament-red-right" />
+    <img src="./assets/ornaments-blue.jpg" alt="" class="ornament-img ornament-blue" />
+  </div>
+
+  <!-- Bouton discret pendant l'animation cinématique -->
+  <button class="skip-show hidden" id="btn-skip-show" type="button">
+    Voir le message →
+  </button>
+
+  <!-- Barre supérieure minimaliste -->
+  <header class="topbar" id="topbar">
+    <a href="#" class="brand" id="brand-home" title="Retour à l'accueil">
+      <span class="brand-icon" aria-hidden="true">✨</span>
+      <span class="brand-text">Noël Magique</span>
+      <span class="brand-badge">3D • Gratuit</span>
+    </a>
+
+    <div class="topbar-actions">
+      <div class="cinema-btn-wrap">
+        <button class="icon-btn icon-btn-cinema" id="btn-cinema" type="button" title="Mode vidéo plein écran (masquer les textes)" aria-label="Mode vidéo Décor 3D plein écran">
+          <span class="icon-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2.5"></rect>
+              <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"></polygon>
+            </svg>
+          </span>
+          <span class="cinema-label">Décor 3D</span>
+        </button>
+        <div class="cinema-hint" id="cinema-hint" role="note">
+          ↑ Plein écran ici !
+        </div>
+      </div>
+
+      <button class="icon-btn" id="btn-audio" type="button" title="Activer / couper la musique de Noël" aria-label="Musique">
+        <span class="icon-svg" id="audio-icon-on" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </span>
+        <span class="icon-svg hidden" id="audio-icon-off" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bouton discret pour revenir du mode vidéo plein écran -->
+  <button class="cinema-exit hidden" id="btn-cinema-exit" type="button">
+    ✕ Afficher le message
+  </button>
+
+  <!-- Barre de visite rapide de la map 3D + mini-jeu de Noël -->
+  <nav class="explore-bar" id="explore-bar" aria-label="Visiter le village de Noël en 3D">
+    <button type="button" class="explore-btn" data-cam="santa" title="Voir le Père Noël">🎅 Père Noël</button>
+    <button type="button" class="explore-btn" data-cam="chalet" title="Voir la plaque devant la cabane">🏡 Cabane</button>
+    <button type="button" class="explore-btn" data-cam="overview" title="Vue panoramique du village">🌲 Village</button>
+    <button type="button" class="explore-btn" data-cam="reset" title="Recentrer la caméra">↻ Centrer</button>
+    <button type="button" class="explore-btn explore-btn-game" id="btn-open-game" title="Jouer au mini-jeu de Noël">🎮 Mini-jeu</button>
+  </nav>
+
+  <!-- ÉCRAN 1 : INVITATION (Vrai Père Noël 3D articulé + voix transcrite en direct !) -->
+  <main class="overlay-stage" id="stage-invite">
+    <div class="santa-speech" id="santa-speech" aria-live="polite">
+      <div class="speech-top-row">
+        <span class="speech-tag">
+          <span class="voice-dot" id="voice-dot"></span>
+          <span>🎅 Le Père Noël te parle</span>
+        </span>
+        <button type="button" class="replay-voice-btn" id="btn-replay-voice" title="Écouter le Père Noël">
+          🔊 Écouter
+        </button>
+      </div>
+      <p class="speech-text" id="santa-transcript">
+        « Ho Ho Ho ! Bienvenue <strong id="santa-to-name">l'ami</strong> ! <strong id="invite-from">Un ami</strong> a déposé une surprise devant ma cabane. Appuie sur le bouton juste en dessous ! »
+      </p>
+      <div class="speech-pointer" aria-hidden="true">↓</div>
+    </div>
+
+    <section class="glass-card invite-card invite-compact">
+      <img src="./assets/santa-hat.png" alt="" class="card-santa-hat" aria-hidden="true" />
+      <h1 class="script-title" id="invite-heading">Pour toi…</h1>
+
+      <div class="chain-pill hidden" id="invite-chain">
+        🎄 Maillon n°<span id="invite-chain-num">2</span> de cette chaîne de Noël
+      </div>
+
+      <div class="invite-actions">
+        <button class="btn-primary btn-glow btn-attention" id="btn-open-gift" type="button">
+          <span class="btn-emoji">🎁</span>
+          <span>Ouvrir mon cadeau</span>
+        </button>
+      </div>
+
+      <p class="micro-hint" id="audio-hint">🧭 Glisse sur le décor pour visiter la map à 360° • Molette pour zoomer</p>
+    </section>
+  </main>
+
+  <!-- ÉCRAN 2 : ACCUEIL CRÉATEUR (quand on visite le site sans lien) -->
+  <main class="overlay-stage hidden" id="stage-home">
+    <section class="glass-card home-card">
+      <div class="eyebrow">
+        <span class="pulse-dot"></span>
+        <span>100% Gratuit • Sans inscription</span>
+      </div>
+
+      <h1 class="script-title">Joyeux Noël</h1>
+
+      <p class="home-lead">
+        Envoie une <strong>surprise de Noël en 3D animée</strong> avec musique, feux d'artifice et traîneau du Père Noël. Ton ami ouvre son cadeau, découvre ton mot, met son nom et partage à son tour !
+      </p>
+
+      <div class="theme-pills" aria-label="Choisir une ambiance 3D">
+        <button class="theme-pill active" data-theme="tradition" type="button">
+          <span class="swatch swatch-tradition"></span> Sapin &amp; Or
+        </button>
+        <button class="theme-pill" data-theme="polaire" type="button">
+          <span class="swatch swatch-polaire"></span> Nuit Polaire
+        </button>
+        <button class="theme-pill" data-theme="champagne" type="button">
+          <span class="swatch swatch-champagne"></span> Luxe Doré
+        </button>
+      </div>
+
+      <div class="home-actions">
+        <button class="btn-primary btn-glow" id="btn-start-create" type="button">
+          <span>✨ Créer ma surprise</span>
+        </button>
+        <button class="btn-secondary" id="btn-preview-demo" type="button">
+          <span>🎬 Voir l'animation 3D</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ÉCRAN 3 : RÉVÉLATION DU MESSAGE (apparaît APRÈS le spectacle d'animation !) -->
+  <main class="overlay-stage hidden" id="stage-reveal">
+    <section class="glass-card message-card">
+      <img src="./assets/santa-hat.png" alt="" class="card-santa-hat" aria-hidden="true" />
+      <div class="reveal-gift-badge" aria-hidden="true">
+        <img src="./assets/gift-open.jpg" alt="" />
+      </div>
+      <div class="card-corner-star" aria-hidden="true">✦</div>
+
+      <div class="eyebrow" id="reveal-badge">
+        <span class="pulse-dot"></span>
+        <span>Message surprise</span>
+      </div>
+
+      <h2 class="script-title message-greeting" id="reveal-to">Joyeux Noël !</h2>
+
+      <p class="message-body" id="reveal-msg">
+        Que la magie de Noël illumine ton cœur, remplisse ta maison de rires et t'apporte plein de bonheur pour cette nouvelle année.
+      </p>
+
+      <div class="message-signature">
+        <span class="sig-label">Avec toute mon affection,</span>
+        <strong class="sig-name" id="reveal-from">— Le Père Noël</strong>
+      </div>
+
+      <div class="chain-pill hidden" id="reveal-chain">
+        ✨ Chaîne de magie : maillon n°<span id="reveal-chain-num">2</span>
+      </div>
+
+      <div class="reveal-actions">
+        <button class="btn-primary btn-glow" id="btn-pass-it-on" type="button">
+          <span>🎁 Mettre mon nom &amp; envoyer à un ami</span>
+        </button>
+        <div class="reveal-sub-actions">
+          <button class="btn-ghost" id="btn-replay" type="button">↻ Rejouer la magie</button>
+          <button class="btn-ghost" id="btn-share-current" type="button">↗ Partager ce lien</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL CRÉATEUR : Personnaliser & partager son lien -->
+  <div class="modal-backdrop hidden" id="creator-modal" role="dialog" aria-modal="true" aria-labelledby="creator-title">
+    <div class="modal-panel glass-card">
+      <button class="modal-close" id="btn-close-creator" type="button" aria-label="Fermer">✕</button>
+
+      <div class="modal-header">
+        <span class="eyebrow"><span class="pulse-dot"></span> Créer un lien magique</span>
+        <h2 class="modal-title" id="creator-title">Personnalise ta surprise de Noël</h2>
+      </div>
+
+      <!-- ÉTAPE FORMULAIRE -->
+      <form id="creator-form" class="creator-form" autocomplete="off">
+        <p class="simple-name-note">✨ Juste un simple prénom suffit, pas besoin de nom de famille.</p>
+        <div class="form-row">
+          <div class="field">
+            <label for="input-from">Ton prénom</label>
+            <input id="input-from" type="text" maxlength="24" placeholder="Ex : Sarah" required />
+          </div>
+          <div class="field">
+            <label for="input-to">Prénom de ton ami(e)</label>
+            <input id="input-to" type="text" maxlength="24" placeholder="Ex : Emma" required />
+          </div>
+        </div>
+
+        <div class="quick-chips" aria-label="Suggestions de destinataire">
+          <span class="chips-label">Rapide :</span>
+          <button type="button" class="chip" data-to="mon ami(e)">Mon ami(e)</button>
+          <button type="button" class="chip" data-to="ma famille">Ma famille</button>
+          <button type="button" class="chip" data-to="mon cœur">Mon cœur</button>
+          <button type="button" class="chip" data-to="tous mes proches">Mes proches</button>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="input-msg">Ton message surprise</label>
+            <span class="char-count"><span id="msg-count">0</span>/260</span>
+          </div>
+          <textarea id="input-msg" rows="3" maxlength="260" placeholder="Écris un joli mot de Joyeux Noël…" required></textarea>
+          <div class="quick-chips preset-chips">
+            <button type="button" class="chip preset" data-preset="classique">✨ Magique</button>
+            <button type="button" class="chip preset" data-preset="drole">😄 Drôle</button>
+            <button type="button" class="chip preset" data-preset="emouvant">❤️ Émouvant</button>
+            <button type="button" class="chip preset" data-preset="famille">🏡 Famille</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Ambiance du décor 3D</label>
+            <div class="theme-selector">
+              <button type="button" class="theme-opt active" data-theme="tradition">
+                <span class="swatch swatch-tradition"></span> Sapin &amp; Or
+              </button>
+              <button type="button" class="theme-opt" data-theme="polaire">
+                <span class="swatch swatch-polaire"></span> Polaire
+              </button>
+              <button type="button" class="theme-opt" data-theme="champagne">
+                <span class="swatch swatch-champagne"></span> Doré
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="select-music">Musique de Noël</label>
+            <select id="select-music">
+              <option value="pop">🔥 Noël Pop Moderne (Tendance)</option>
+              <option value="lofi">🎧 Douceur Lo-Fi d'Hiver (Cosy)</option>
+              <option value="jingle">🔔 Jingle Bells (Dynamique)</option>
+              <option value="wish">✨ We Wish You a Merry Christmas</option>
+              <option value="silent">🌟 Douce Nuit (Classique)</option>
+              <option value="none">Silencieux (neige &amp; étoiles)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="chain-toggle hidden" id="creator-chain-note">
+          🎄 Tu prolonges une chaîne de Noël ! Ton lien sera le <strong>maillon n°<span id="creator-chain-num">2</span></strong>.
+        </div>
+
+        <button class="btn-primary btn-glow btn-full" type="submit">
+          <span>🔗 Générer mon lien surprise</span>
+        </button>
+      </form>
+
+      <!-- ÉTAPE RÉSULTAT / PARTAGE -->
+      <div id="share-result" class="share-result hidden">
+        <div class="success-banner">
+          <span class="success-icon">🎉</span>
+          <div>
+            <strong>Ta surprise 3D est prête !</strong>
+            <p>Envoie ce lien à <span id="share-to-label">ton ami(e)</span> pour déclencher son cadeau animé.</p>
+          </div>
+        </div>
+
+        <div class="link-box">
+          <input id="generated-link" type="text" readonly aria-label="Lien surprise généré" />
+          <button class="btn-copy" id="btn-copy-link" type="button">Copier</button>
+        </div>
+
+        <div class="share-grid">
+          <a class="share-btn share-whatsapp" id="btn-whatsapp" href="#" target="_blank" rel="noopener">
+            <span>💬 WhatsApp</span>
+          </a>
+          <button class="share-btn share-native" id="btn-native-share" type="button">
+            <span>📲 Partager…</span>
+          </button>
+          <button class="share-btn share-preview" id="btn-open-preview" type="button">
+            <span>👀 Tester le lien</span>
+          </button>
+        </div>
+
+        <div class="share-footer-actions">
+          <button class="btn-ghost" id="btn-edit-again" type="button">← Modifier le message</button>
+          <button class="btn-ghost" id="btn-send-another" type="button">＋ Envoyer à un autre ami</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MINI-JEU DE NOËL : « La Hotte Magique ! » -->
+  <div class="modal-backdrop hidden" id="game-modal" role="dialog" aria-modal="true" aria-labelledby="game-title">
+    <div class="game-shell glass-card">
+      <div class="game-topbar">
+        <div class="game-hud">
+          <span class="hud-pill">🎁 <strong id="game-score">0</strong></span>
+          <span class="hud-pill">🏆 <strong id="game-best">0</strong></span>
+          <span class="hud-pill hud-level">Niv. <strong id="game-level">1</strong></span>
+          <span class="hud-pill" id="game-lives">❤️❤️❤️</span>
+          <span class="hud-pill hidden" id="game-combo">x2</span>
+          <span class="hud-pill hidden hud-magnet" id="game-magnet">🧲</span>
+        </div>
+        <button class="modal-close game-close" id="btn-close-game" type="button" aria-label="Quitter le mini-jeu">✕</button>
+      </div>
+
+      <div class="game-canvas-wrap">
+        <canvas id="game-canvas" aria-label="Jeu La Hotte Magique de Noël"></canvas>
+
+        <!-- Écran d'intro du mini-jeu -->
+        <div class="game-overlay" id="game-intro">
+          <h2 id="game-title" class="script-title">La Hotte Magique !</h2>
+          <p class="game-desc">
+            Glisse ton <strong>doigt</strong>, la <strong>souris</strong> ou les <strong>flèches ← →</strong>.<br />
+            Attrape <strong>🎁 cadeaux</strong>, <strong>🍬 sucres</strong>, <strong>⭐ étoiles</strong>, <strong>🧲 aimant</strong> &amp; <strong>❤️ bonus (+vie)</strong>.<br />
+            Évite les <strong>boules noires ✕</strong> !
+          </p>
+          <button class="btn-primary btn-glow" id="btn-start-game" type="button">
+            <span>🎮 Jouer maintenant !</span>
+          </button>
+        </div>
+
+        <!-- Écran de fin de partie -->
+        <div class="game-overlay hidden" id="game-over">
+          <h2 class="script-title">Bravo !</h2>
+          <p class="game-final-score">Score : <strong id="game-final-val">0</strong> pts • Niveau <strong id="game-final-level">1</strong></p>
+          <p class="game-final-best">Meilleur score : <strong id="game-final-best-val">0</strong> pts 🏆</p>
+          <div class="game-over-actions">
+            <button class="btn-primary btn-glow" id="btn-restart-game" type="button">↻ Rejouer</button>
+            <button class="btn-secondary" id="btn-exit-game" type="button">← Retour au village</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Fallback élégant si WebGL est absent -->
+  <div class="webgl-fallback hidden" id="webgl-fallback">
+    <p>✨ Mode illustré activé (ton navigateur limite la 3D WebGL).</p>
+  </div>
+
+  <!-- Fallback si le navigateur ouvre le fichier hors CDN -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
