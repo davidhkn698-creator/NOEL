@@ -1517,6 +1517,16 @@ body.cinema-mode .corner-ornaments {
 
 /* Refonte responsive complète pour téléphones & petits écrans */
 @media (max-width: 640px) {
+  /* Alléger le flou derrière les cartes sur mobile pour une 3D ultra fluide */
+  .glass-card,
+  .santa-speech,
+  .explore-bar,
+  .brand,
+  .icon-btn {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
   .topbar {
     padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
     gap: 8px;

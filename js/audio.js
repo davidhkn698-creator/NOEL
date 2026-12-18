@@ -119,7 +119,31 @@ export class MusicBoxAudio {
     this._timer = null;
     this._step = 0;
     this._transcriptTimer = null;
-    this._customVoiceAudio = null;
+    this._cachedFrVoice = null;
+
+    // Précharger la liste des voix françaises dès qu'elles sont prêtes (mobile & Chrome)
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const pickVoice = () => {
+        try {
+          const voices = window.speechSynthesis.getVoices() || [];
+          const frVoices = voices.filter((v) => /^fr/i.test(v.lang));
+          this._cachedFrVoice =
+            frVoices.find((v) => /natural|online.*(henri|remy|paul|denise|vivienne)/i.test(v.name)) ||
+            frVoices.find((v) => /google français/i.test(v.name)) ||
+            frVoices.find((v) => /thomas|paul|henri|nicolas|daniel|alain|male|homme/i.test(v.name)) ||
+            frVoices[0] ||
+            null;
+        } catch {
+          this._cachedFrVoice = null;
+        }
+      };
+      pickVoice();
+      if (typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
+      } else {
+        window.speechSynthesis.onvoiceschanged = pickVoice;
+      }
+    }
   }
 
   _ensureContext() {
@@ -257,20 +281,12 @@ export class MusicBoxAudio {
   }
 
   /* ============================================================
-     VOIX DU PÈRE NOËL (MP3 humain si fourni -> sinon voix FR la plus naturelle)
+     VOIX DU PÈRE NOËL (appel SYNCHRONE pour fonctionner sur mobile
+     & GitHub Pages sans être bloqué par iOS Safari / Android Chrome !)
      ============================================================ */
   stopSpeech() {
     clearInterval(this._transcriptTimer);
     this._transcriptTimer = null;
-    if (this._customVoiceAudio) {
-      try {
-        this._customVoiceAudio.pause();
-        this._customVoiceAudio.currentTime = 0;
-      } catch {
-        // Ignorer
-      }
-      this._customVoiceAudio = null;
-    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -294,26 +310,41 @@ export class MusicBoxAudio {
 
     try {
       const synth = window.speechSynthesis;
+      if (synth.paused) synth.resume();
+
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'fr-FR';
-      // Réglages doux et naturels (moins graves/artificiels !)
       utter.pitch = 0.90;
       utter.rate = 0.96;
       utter.volume = 1.0;
 
-      const voices = synth.getVoices ? synth.getVoices() : [];
-      const frVoices = voices.filter((v) => /^fr/i.test(v.lang));
-      // Privilégier les vraies voix neurales/naturelles Microsoft / Google / Apple si présentes
-      const ranked =
-        frVoices.find((v) => /natural|online.*(henri|remy|paul|denise|vivienne)/i.test(v.name)) ||
-        frVoices.find((v) => /google français/i.test(v.name)) ||
-        frVoices.find((v) => /thomas|paul|henri|nicolas|daniel|alain|male|homme/i.test(v.name)) ||
-        frVoices[0];
-      if (ranked) utter.voice = ranked;
+      // Utiliser la voix mise en cache ou relire immédiatement la liste disponible
+      let voice = this._cachedFrVoice;
+      if (!voice && synth.getVoices) {
+        const frVoices = (synth.getVoices() || []).filter((v) => /^fr/i.test(v.lang));
+        voice =
+          frVoices.find((v) => /natural|online.*(henri|remy|paul|denise|vivienne)/i.test(v.name)) ||
+          frVoices.find((v) => /google français/i.test(v.name)) ||
+          frVoices.find((v) => /thomas|paul|henri|nicolas|daniel|alain|male|homme/i.test(v.name)) ||
+          frVoices[0] ||
+          null;
+        if (voice) this._cachedFrVoice = voice;
+      }
+      if (voice) utter.voice = voice;
 
       let gotBoundary = false;
+      let started = false;
+
+      // Sécurité si le navigateur bloque silencieusement speechSynthesis sans onstart/onerror
+      const startWatchdog = setTimeout(() => {
+        if (!started && typeof onProgress === 'function') {
+          startReveal(95);
+        }
+      }, 900);
 
       utter.onstart = () => {
+        started = true;
+        clearTimeout(startWatchdog);
         this.isSpeaking = true;
         this._updateMusicDuck();
         startReveal(255);
@@ -329,6 +360,7 @@ export class MusicBoxAudio {
         }
       };
       utter.onend = () => {
+        clearTimeout(startWatchdog);
         clearInterval(this._transcriptTimer);
         this.isSpeaking = false;
         this._updateMusicDuck();
@@ -336,6 +368,7 @@ export class MusicBoxAudio {
         if (typeof onEnd === 'function') onEnd(true);
       };
       utter.onerror = () => {
+        clearTimeout(startWatchdog);
         clearInterval(this._transcriptTimer);
         this.isSpeaking = false;
         this._updateMusicDuck();
@@ -343,6 +376,8 @@ export class MusicBoxAudio {
         if (typeof onEnd === 'function') onEnd(false);
       };
 
+      // Conserver une référence pour éviter le garbage-collection anticipé sous Chrome !
+      this._currentUtterance = utter;
       synth.speak(utter);
       return true;
     } catch {
@@ -375,33 +410,7 @@ export class MusicBoxAudio {
       this.playWelcomeChime();
     }
 
-    // Priorité au fichier humain ./assets/pere-noel.mp3 s'il existe, sinon voix FR naturelle du navigateur !
-    if (!this.muted && typeof Audio !== 'undefined') {
-      const a = new Audio('./assets/pere-noel.mp3');
-      a.volume = 0.95;
-      let fellBack = false;
-      const fallbackToSpeech = () => {
-        if (fellBack) return;
-        fellBack = true;
-        this._speakWithBestFrenchVoice(text, { startReveal, onProgress, onEnd });
-      };
-      a.onplay = () => {
-        this._customVoiceAudio = a;
-        this.isSpeaking = true;
-        this._updateMusicDuck();
-        startReveal(230);
-      };
-      a.onended = () => {
-        this.isSpeaking = false;
-        this._updateMusicDuck();
-        if (typeof onProgress === 'function') onProgress(text, true);
-        if (typeof onEnd === 'function') onEnd(true);
-      };
-      a.onerror = fallbackToSpeech;
-      a.play().catch(fallbackToSpeech);
-      return true;
-    }
-
+    // Appel SYNCHRONE (zéro requête 404 pere-noel.mp3 qui cassait le geste utilisateur mobile !)
     return this._speakWithBestFrenchVoice(text, { startReveal, onProgress, onEnd });
   }
 

@@ -292,12 +292,20 @@ function initScene(initialTheme) {
 }
 
 let welcomeAudioUnlocked = false;
-function tryStartWelcomeAudio() {
-  if (welcomeAudioUnlocked || audio.muted) return;
+function tryStartWelcomeAudio({ fromUserGesture = false } = {}) {
+  if (audio.muted) return;
   if (document.body.dataset.mode !== 'invite') return;
-  welcomeAudioUnlocked = true;
+  if (welcomeAudioUnlocked && !fromUserGesture) return;
+
+  // Sur téléphone, ne marquer "déverrouillé" que lors d'un vrai geste utilisateur
+  // (sinon un autoplay bloqué empêchait la voix de se lancer au premier clic !)
+  if (fromUserGesture) {
+    welcomeAudioUnlocked = true;
+  }
+
   if (audio.songName !== 'none') {
-    audio.start(activeSurprise ? activeSurprise.music : 'wish', 'welcome');
+    const running = audio.start(activeSurprise ? activeSurprise.music : 'pop', 'welcome');
+    if (running) welcomeAudioUnlocked = true;
   }
   playSantaVoice(activeSurprise);
 }
@@ -313,8 +321,8 @@ function loadFromHash() {
       scene.resetGift();
     }
     setStage('invite');
-    // Tenter de lancer la voix du Père Noël + musique douce dès l'arrivée
-    setTimeout(tryStartWelcomeAudio, 450);
+    // Tenter la voix & musique douce à l'arrivée (sinon déverrouillée au 1er toucher !)
+    setTimeout(() => tryStartWelcomeAudio({ fromUserGesture: false }), 500);
   } else {
     activeSurprise = null;
     audio.stopSpeech();
@@ -328,13 +336,18 @@ function loadFromHash() {
   }
 }
 
-// Déverrouille proprement la voix & musique dès le premier geste si le navigateur bloque l'autoplay
-['pointerdown', 'keydown'].forEach((evt) => {
+// Déverrouille SYNCHRONEMENT la voix & la musique au tout premier toucher/clic mobile !
+['pointerdown', 'touchstart', 'keydown'].forEach((evt) => {
   window.addEventListener(
     evt,
-    () => {
+    (e) => {
+      if (e.target && typeof e.target.closest === 'function') {
+        if (e.target.closest('#btn-open-gift') || e.target.closest('#btn-replay-voice') || e.target.closest('#btn-open-game')) {
+          return;
+        }
+      }
       if (!audio.muted && document.body.dataset.mode === 'invite' && !welcomeAudioUnlocked) {
-        tryStartWelcomeAudio();
+        tryStartWelcomeAudio({ fromUserGesture: true });
       }
     },
     { passive: true }

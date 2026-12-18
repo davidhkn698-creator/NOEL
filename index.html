@@ -15,6 +15,14 @@
   <!-- Favicon SVG inline (aucun fichier externe requis) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d1b2e'/%3E%3Cpath d='M32 10 L46 30 H38 L50 46 H14 L26 30 H18 Z' fill='%231d7a4f'/%3E%3Crect x='29' y='46' width='6' height='8' fill='%23784a2a'/%3E%3Ccircle cx='32' cy='10' r='4.5' fill='%23ffd966'/%3E%3Ccircle cx='28' cy='28' r='2.5' fill='%23ff5a5f'/%3E%3Ccircle cx='36' cy='38' r='2.5' fill='%23ffd166'/%3E%3C/svg%3E" />
 
+  <!-- Préconnexion & préchargement rapide pour téléphone (Three.js + images légères WebP) -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js" />
+  <link rel="preload" as="image" type="image/webp" href="./assets/santa-sack.webp" />
+  <link rel="preload" as="image" type="image/webp" href="./assets/santa-sled-real.webp" />
+  <link rel="preload" as="image" type="image/webp" href="./assets/frame-top.webp" />
+  <link rel="preload" as="image" type="image/webp" href="./assets/frame-bottom.webp" />
+
   <!-- Typographies élégantes (avec fallbacks système gracieux) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -40,9 +48,9 @@
 
   <!-- Ornements réels suspendus (s'adaptent automatiquement au thème) -->
   <div class="corner-ornaments" aria-hidden="true">
-    <img src="./assets/ornaments-red.png" alt="" class="ornament-img ornament-red" />
-    <img src="./assets/ornaments-red.png" alt="" class="ornament-img ornament-red-right" />
-    <img src="./assets/ornaments-blue.jpg" alt="" class="ornament-img ornament-blue" />
+    <img src="./assets/ornaments-red.webp" alt="" class="ornament-img ornament-red" decoding="async" />
+    <img src="./assets/ornaments-red.webp" alt="" class="ornament-img ornament-red-right" decoding="async" />
+    <img src="./assets/ornaments-blue.webp" alt="" class="ornament-img ornament-blue" decoding="async" />
   </div>
 
   <!-- Bouton discret pendant l'animation cinématique -->
@@ -126,7 +134,7 @@
     </div>
 
     <section class="glass-card invite-card invite-compact">
-      <img src="./assets/santa-hat.png" alt="" class="card-santa-hat" aria-hidden="true" />
+      <img src="./assets/santa-hat.webp" alt="" class="card-santa-hat" aria-hidden="true" decoding="async" />
       <h1 class="script-title" id="invite-heading">Pour toi…</h1>
 
       <div class="chain-pill hidden" id="invite-chain">
@@ -184,9 +192,9 @@
   <!-- ÉCRAN 3 : RÉVÉLATION DU MESSAGE (apparaît APRÈS le spectacle d'animation !) -->
   <main class="overlay-stage hidden" id="stage-reveal">
     <section class="glass-card message-card">
-      <img src="./assets/santa-hat.png" alt="" class="card-santa-hat" aria-hidden="true" />
+      <img src="./assets/santa-hat.webp" alt="" class="card-santa-hat" aria-hidden="true" decoding="async" />
       <div class="reveal-gift-badge" aria-hidden="true">
-        <img src="./assets/gift-open.jpg" alt="" />
+        <img src="./assets/gift-open.webp" alt="" decoding="async" />
       </div>
       <div class="card-corner-star" aria-hidden="true">✦</div>
 
@@ -361,7 +369,7 @@
 
         <!-- Écran d'intro du mini-jeu décoré -->
         <div class="game-overlay" id="game-intro">
-          <img src="./assets/santa-sled-real.png" alt="" class="game-intro-santa" aria-hidden="true" />
+          <img src="./assets/santa-sled-real.webp" alt="" class="game-intro-santa" aria-hidden="true" decoding="async" />
           <h2 id="game-title" class="script-title">La Hotte Magique !</h2>
           <p class="game-desc">
             Glisse ton <strong>doigt</strong>, la <strong>souris</strong> ou les <strong>flèches ← →</strong>.<br />
@@ -375,7 +383,7 @@
 
         <!-- Écran de fin de partie -->
         <div class="game-overlay hidden" id="game-over">
-          <img src="./assets/santa-sack.png" alt="" class="game-over-sack" aria-hidden="true" />
+          <img src="./assets/santa-sack.webp" alt="" class="game-over-sack" aria-hidden="true" decoding="async" />
           <h2 class="script-title">Bravo !</h2>
           <p class="game-final-score">Score : <strong id="game-final-val">0</strong> pts • Niveau <strong id="game-final-level">1</strong></p>
           <p class="game-final-best">Meilleur score : <strong id="game-final-best-val">0</strong> pts 🏆</p>

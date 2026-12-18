@@ -10,6 +10,7 @@ const BEST_SCORE_KEY = 'noel_magique_game_best';
 
 function loadImage(src) {
   const img = new Image();
+  img.decoding = 'async';
   img.src = src;
   return img;
 }
@@ -20,12 +21,12 @@ export class ChristmasGiftGame {
     this.ctx = canvas.getContext('2d');
     this.cb = callbacks;
 
-    // Vraies images décoratives détourées (utilisées uniquement dans le jeu)
-    this.imgSack = loadImage('./assets/santa-sack.png');
-    this.imgHat = loadImage('./assets/santa-hat.png');
-    this.imgFrameTop = loadImage('./assets/frame-top.png');
-    this.imgFrameBottom = loadImage('./assets/frame-bottom.png');
-    this.imgSantaWalk = loadImage('./assets/santa-sled-real.png');
+    // Vraies images décoratives WebP ultra-légères (préchargées dès le démarrage)
+    this.imgSack = loadImage('./assets/santa-sack.webp');
+    this.imgHat = loadImage('./assets/santa-hat.webp');
+    this.imgFrameTop = loadImage('./assets/frame-top.webp');
+    this.imgFrameBottom = loadImage('./assets/frame-bottom.webp');
+    this.imgSantaWalk = loadImage('./assets/santa-sled-real.webp');
 
     this.running = false;
     this.rafId = null;

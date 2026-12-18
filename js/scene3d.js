@@ -79,17 +79,18 @@ function createGlowTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,240,20
   return tex;
 }
 
-function createSnowBumpTexture() {
+function createSnowBumpTexture(isMobile = false) {
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = isMobile ? 128 : 256;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 6000; i++) {
-    const x = Math.random() * 256;
-    const y = Math.random() * 256;
-    const r = 0.8 + Math.random() * 3.8;
-    const v = 110 + Math.floor(Math.random() * 60);
+  ctx.fillRect(0, 0, c.width, c.height);
+  const specks = isMobile ? 900 : 3200;
+  for (let i = 0; i < specks; i++) {
+    const x = Math.random() * c.width;
+    const y = Math.random() * c.height;
+    const r = 0.8 + Math.random() * 3.0;
+    const v = 112 + Math.floor(Math.random() * 58);
     ctx.fillStyle = `rgba(${v},${v},${v},0.22)`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -529,14 +530,17 @@ export class ChristmasScene {
   _initRenderer() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: !this.isMobile,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: this.isMobile ? 'default' : 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.2 : 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Ombres temps réel désactivées sur mobile pour une fluidité instantanée !
+    this.renderer.shadowMap.enabled = !this.isMobile;
+    if (!this.isMobile) {
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -559,19 +563,21 @@ export class ChristmasScene {
     this.hemiLight = new THREE.HemisphereLight(0x88b4e6, 0x203147, 0.78);
     this.scene.add(this.hemiLight);
 
-    // Clair de lune réaliste avec ombres douces
+    // Clair de lune réaliste avec ombres douces (desktop uniquement)
     this.moonLight = new THREE.DirectionalLight(0xe4f1ff, 1.45);
     this.moonLight.position.set(16, 24, -14);
-    this.moonLight.castShadow = true;
-    this.moonLight.shadow.mapSize.set(this.isMobile ? 1024 : 2048, this.isMobile ? 1024 : 2048);
-    this.moonLight.shadow.camera.near = 2;
-    this.moonLight.shadow.camera.far = 70;
-    const s = 20;
-    this.moonLight.shadow.camera.left = -s;
-    this.moonLight.shadow.camera.right = s;
-    this.moonLight.shadow.camera.top = s;
-    this.moonLight.shadow.camera.bottom = -s;
-    this.moonLight.shadow.bias = -0.0005;
+    this.moonLight.castShadow = !this.isMobile;
+    if (!this.isMobile) {
+      this.moonLight.shadow.mapSize.set(2048, 2048);
+      this.moonLight.shadow.camera.near = 2;
+      this.moonLight.shadow.camera.far = 70;
+      const s = 20;
+      this.moonLight.shadow.camera.left = -s;
+      this.moonLight.shadow.camera.right = s;
+      this.moonLight.shadow.camera.top = s;
+      this.moonLight.shadow.camera.bottom = -s;
+      this.moonLight.shadow.bias = -0.0005;
+    }
     this.scene.add(this.moonLight);
 
     // Contre-jour doux doré pour sculpter le Père Noël, le cadeau et les branches
@@ -580,8 +586,9 @@ export class ChristmasScene {
     this.scene.add(this.warmKeyLight);
   }
 
-  /* Environment map procédural pour des reflets réalistes sur les boules, rubans et lunettes du Père Noël */
+  /* Environment map procédural pour des reflets réalistes (ignoré sur mobile pour un démarrage instantané) */
   _buildEnvMap() {
+    if (this.isMobile) return;
     const envScene = new THREE.Scene();
     envScene.background = new THREE.Color(0x0b1729);
     const warmPanel = new THREE.Mesh(
@@ -607,9 +614,9 @@ export class ChristmasScene {
   }
 
   _buildSharedTextures() {
-    this.glowTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,235,180,0.48)');
-    this.snowTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(220,240,255,0.58)', 64);
-    this.snowBumpTex = createSnowBumpTexture();
+    this.glowTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,235,180,0.48)', this.isMobile ? 64 : 128);
+    this.snowTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(220,240,255,0.58)', 48);
+    this.snowBumpTex = createSnowBumpTexture(this.isMobile);
     this.barkTex = createBarkTexture();
     this.woodTex = createWoodTexture();
     this.stoneTex = createStoneTexture();
@@ -681,7 +688,7 @@ export class ChristmasScene {
         float fbm(vec2 p) {
           float v = 0.0;
           float a = 0.5;
-          for (int i = 0; i < 4; i++) {
+          for (int i = 0; i < ${this.isMobile ? 2 : 4}; i++) {
             v += a * noise(p);
             p *= 2.04;
             a *= 0.5;
@@ -722,7 +729,7 @@ export class ChristmasScene {
     this.scene.add(new THREE.Mesh(skyGeo, this.skyMat));
 
     // Étoiles réalistes multi-tailles + scintillement organique
-    const starCount = this.isMobile ? 800 : 1650;
+    const starCount = this.isMobile ? 420 : 1400;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       const r = 70 + Math.random() * 34;
@@ -749,7 +756,7 @@ export class ChristmasScene {
     this.scene.add(this.stars);
 
     // Couche d'étoiles plus fines & bleutées pour la profondeur
-    const faintCount = this.isMobile ? 500 : 1000;
+    const faintCount = this.isMobile ? 220 : 900;
     const faintPos = new Float32Array(faintCount * 3);
     for (let i = 0; i < faintCount; i++) {
       const r = 76 + Math.random() * 30;
@@ -885,7 +892,8 @@ export class ChristmasScene {
   }
 
   _buildTerrain() {
-    const geo = new THREE.PlaneGeometry(120, 120, 96, 96);
+    const segs = this.isMobile ? 40 : 88;
+    const geo = new THREE.PlaneGeometry(120, 120, segs, segs);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -1986,8 +1994,8 @@ export class ChristmasScene {
   _buildForest() {
     // 2 couronnes d'arbres réalistes + petits sapins autour du chalet = vraie forêt alpine !
     const ringConfigs = [
-      { count: this.isMobile ? 24 : 38, minR: 9.8, maxR: 18.5, baseScale: 0.85, layers: this.isMobile ? 5 : 6 },
-      { count: this.isMobile ? 20 : 34, minR: 19.5, maxR: 34.0, baseScale: 1.15, layers: this.isMobile ? 4 : 5 },
+      { count: this.isMobile ? 16 : 36, minR: 9.8, maxR: 18.5, baseScale: 0.85, layers: this.isMobile ? 4 : 6 },
+      { count: this.isMobile ? 12 : 30, minR: 19.5, maxR: 34.0, baseScale: 1.15, layers: this.isMobile ? 3 : 5 },
     ];
     let treeIdx = 0;
     const bulbGeo = new THREE.SphereGeometry(0.055, 6, 6);
@@ -2008,11 +2016,11 @@ export class ChristmasScene {
           height: 4.5 * s,
           radius: 1.65 * s,
           layers: cfg.layers,
-          boughsPerLayer: this.isMobile ? 6 : 8,
+          boughsPerLayer: this.isMobile ? 5 : 8,
           barkMat: this.barkMat,
           boughMat: this.boughMat,
           isHero: false,
-          castShadow: rIdx === 0 && treeIdx < 16,
+          castShadow: !this.isMobile && rIdx === 0 && treeIdx < 16,
         });
         pine.position.set(x, terrainHeight(x, z), z);
         pine.rotation.y = Math.random() * Math.PI * 2;
@@ -2382,7 +2390,7 @@ export class ChristmasScene {
   }
 
   _buildSnowfall() {
-    const count = this.isMobile ? 800 : 1600;
+    const count = this.isMobile ? 420 : 1400;
     const pos = new Float32Array(count * 3);
     this.snowSpeeds = new Float32Array(count);
     this.snowDrift = new Float32Array(count);
